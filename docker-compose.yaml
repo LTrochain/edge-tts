@@ -1,0 +1,25 @@
+services:
+  edge-tts-api:
+    build: .
+    container_name: edge-tts-api
+    ports:
+      - "8001:8000"
+    environment:
+      - MASTER_API_KEY=${MASTER_API_KEY:-changeme}
+      - DEFAULT_VOICE=${DEFAULT_VOICE:-en-US-AriaNeural}
+      - DATABASE_URL=sqlite:///./data/edge_tts.db
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - DEBUG=${DEBUG:-false}
+    volumes:
+      - edge_tts_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  edge_tts_data:
+    driver: local

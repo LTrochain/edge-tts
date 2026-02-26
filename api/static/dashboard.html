@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edge TTS - API Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        accent: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            200: '#f5d0fe',
+                            300: '#f0abfc',
+                            400: '#e879f9',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                            700: '#a21caf',
+                            800: '#86198f',
+                            900: '#701a75',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .dark .glass {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        
+        /* Chart container fix */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+        
+        /* Waveform animation */
+        .waveform-bar {
+            animation: waveform 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes waveform {
+            from { transform: scaleY(0.3); }
+            to { transform: scaleY(1); }
+        }
+        
+        /* Stream progress */
+        .stream-progress {
+            background: linear-gradient(90deg, #0ea5e9 0%, #d946ef 50%, #0ea5e9 100%);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        
+        /* Drop zone */
+        .drop-zone {
+            transition: all 0.3s ease;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #0ea5e9;
+            background: rgba(14, 165, 233, 0.1);
+        }
+    </style>
+</head>
+<body class="h-full bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 text-slate-900 dark:text-slate-100">
+    <!-- Sidebar -->
+    <div class="fixed inset-y-0 left-0 w-64 bg-white dark:bg-slate-800 shadow-xl z-50">
+        <div class="flex flex-col h-full">
+            <!-- Logo -->
+            <div class="flex items-center gap-3 px-6 py-5 border-b border-slate-200 dark:border-slate-700">
+                <div class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg">Edge TTS</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">API Dashboard</p>
+                </div>
+            </div>
+            
+            <!-- Navigation -->
+            <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+                <a href="#overview" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 font-medium">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                    </svg>
+                    Overview
+                </a>
+                <a href="#analytics" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    Analytics
+                </a>
+                <a href="#api-keys" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
+                    </svg>
+                    API Keys
+                </a>
+                <a href="#logs" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Request Logs
+                </a>
+                <a href="#voices" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    Voices
+                </a>
+                <a href="#playground" class="nav-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Playground
+                </a>
+            </nav>
+            
+            <!-- Footer -->
+            <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-slate-500">v1.0.0</span>
+                    <button id="theme-toggle" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                        <svg class="w-5 h-5 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"/>
+                        </svg>
+                        <svg class="w-5 h-5 dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="ml-64 min-h-full">
+        <!-- Header -->
+        <header class="sticky top-0 z-40 glass border-b border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between px-8 py-4">
+                <div>
+                    <h2 class="text-2xl font-bold" id="page-title">Overview</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400" id="page-subtitle">Real-time API monitoring and analytics</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <!-- API Key Input -->
+                    <div class="relative">
+                        <input type="password" id="api-key-input" placeholder="Enter Master API Key" 
+                            class="w-64 px-4 py-2 pr-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                        <button onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <button onclick="refreshData()" class="p-2 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                    <!-- Status Badge -->
+                    <div id="status-badge" class="flex items-center gap-2 px-3 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">
+                        <span class="w-2 h-2 rounded-full bg-green-500 pulse-dot"></span>
+                        <span class="text-sm font-medium">Healthy</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Page Content -->
+        <main class="p-8">
+            <!-- Overview Section -->
+            <section id="overview-section" class="slide-in">
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Total Requests -->
+                    <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                                </svg>
+                            </div>
+                            <span class="text-xs text-slate-500 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded">24h</span>
+                        </div>
+                        <h3 class="text-3xl font-bold" id="stat-total-requests">0</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Total Requests</p>
+                    </div>
+                    
+                    <!-- Success Rate -->
+                    <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <span id="stat-success-trend" class="text-xs text-green-600 bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded">+2.5%</span>
+                        </div>
+                        <h3 class="text-3xl font-bold" id="stat-success-rate">0%</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Success Rate</p>
+                    </div>
+                    
+                    <!-- Avg Response Time -->
+                    <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="text-3xl font-bold" id="stat-avg-time">0ms</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Avg Response Time</p>
+                    </div>
+                    
+                    <!-- Active Sessions -->
+                    <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="text-3xl font-bold" id="stat-active-sessions">0</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Active Sessions</p>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Requests Chart -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Requests Over Time</h3>
+                        <div class="chart-container">
+                            <canvas id="requests-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Voice Usage Chart -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Popular Voices</h3>
+                        <div class="chart-container">
+                            <canvas id="voices-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- More Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <!-- Total Characters -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl gradient-bg flex items-center justify-center">
+                                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="text-2xl font-bold" id="stat-total-chars">0</h4>
+                                <p class="text-sm text-slate-500 dark:text-slate-400">Characters Processed</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Total Audio Duration -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl gradient-bg flex items-center justify-center">
+                                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="text-2xl font-bold" id="stat-audio-duration">0s</h4>
+                                <p class="text-sm text-slate-500 dark:text-slate-400">Audio Generated</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- First Chunk Time -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-xl gradient-bg flex items-center justify-center">
+                                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="text-2xl font-bold" id="stat-first-chunk">0ms</h4>
+                                <p class="text-sm text-slate-500 dark:text-slate-400">Avg First Chunk</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Analytics Section -->
+            <section id="analytics-section" class="hidden slide-in">
+                <!-- Time Range Selector -->
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-2">
+                        <button onclick="setAnalyticsRange(24)" class="analytics-range-btn px-4 py-2 rounded-lg bg-primary-500 text-white font-medium" data-hours="24">24h</button>
+                        <button onclick="setAnalyticsRange(72)" class="analytics-range-btn px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium" data-hours="72">3 days</button>
+                        <button onclick="setAnalyticsRange(168)" class="analytics-range-btn px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium" data-hours="168">7 days</button>
+                        <button onclick="setAnalyticsRange(720)" class="analytics-range-btn px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium" data-hours="720">30 days</button>
+                    </div>
+                    <button onclick="exportAnalytics()" class="flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Export
+                    </button>
+                </div>
+                
+                <!-- Analytics Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Total Requests</p>
+                        <h3 class="text-3xl font-bold" id="analytics-total-requests">0</h3>
+                        <p class="text-xs text-green-600 mt-2" id="analytics-requests-change">+0% vs previous period</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Errors</p>
+                        <h3 class="text-3xl font-bold text-red-500" id="analytics-errors">0</h3>
+                        <p class="text-xs text-slate-500 mt-2" id="analytics-error-rate">0% error rate</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Avg Processing</p>
+                        <h3 class="text-3xl font-bold" id="analytics-avg-processing">0ms</h3>
+                        <p class="text-xs text-slate-500 mt-2" id="analytics-p95">P95: 0ms</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Total Audio</p>
+                        <h3 class="text-3xl font-bold" id="analytics-total-audio">0s</h3>
+                        <p class="text-xs text-slate-500 mt-2" id="analytics-chars">0 characters</p>
+                    </div>
+                </div>
+                
+                <!-- Main Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Requests Over Time -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Requests Trend</h3>
+                        <div class="chart-container">
+                            <canvas id="analytics-requests-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Response Time Distribution -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Response Time Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="analytics-response-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Secondary Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    <!-- Voice Usage -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Voice Distribution</h3>
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="analytics-voices-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Endpoint Usage -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Endpoint Usage</h3>
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="analytics-endpoints-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Errors Over Time -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Errors Trend</h3>
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="analytics-errors-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Top API Keys Table -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
+                    <div class="p-6 border-b border-slate-200 dark:border-slate-700">
+                        <h3 class="text-lg font-semibold">Top API Keys Usage</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 dark:bg-slate-700/50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">API Key</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Requests</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Characters</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Errors</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Avg Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analytics-top-keys" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                <tr class="text-center"><td colspan="5" class="px-6 py-8 text-slate-400">No data available yet</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- API Keys Section -->
+            <section id="api-keys-section" class="hidden slide-in">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
+                    <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <h3 class="text-lg font-semibold">API Keys</h3>
+                        <button onclick="showCreateKeyModal()" class="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            Create Key
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 dark:bg-slate-700/50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Created</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Expires</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Rate Limit</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="api-keys-table" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                <!-- Keys will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Logs Section -->
+            <section id="logs-section" class="hidden slide-in">
+                <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
+                    <div class="p-6 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                        <h3 class="text-lg font-semibold">Request Logs</h3>
+                        <div class="flex items-center gap-4">
+                            <select id="log-filter" onchange="loadLogs()" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700">
+                                <option value="all">All Requests</option>
+                                <option value="success">Successful</option>
+                                <option value="error">Errors</option>
+                                <option value="streaming">Streaming</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+                        <table class="w-full">
+                            <thead class="bg-slate-50 dark:bg-slate-700/50 sticky top-0">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Time</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Endpoint</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Voice</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Characters</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Processing</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table" class="divide-y divide-slate-200 dark:divide-slate-700">
+                                <!-- Logs will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Voices Section -->
+            <section id="voices-section" class="hidden slide-in">
+                <!-- Voice Browser / Filter -->
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg mb-8">
+                    <h3 class="text-lg font-semibold mb-4">Browse Microsoft Edge TTS Voices</h3>
+                    <div class="flex flex-wrap gap-4 mb-6">
+                        <div class="flex-1 min-w-[200px]">
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Search</label>
+                            <input type="text" id="voice-search" placeholder="Filter by name or locale..." oninput="filterVoices()"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:ring-2 focus:ring-primary-500 text-sm"/>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Language</label>
+                            <select id="voice-locale-filter" onchange="filterVoices()"
+                                class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:ring-2 focus:ring-primary-500 text-sm">
+                                <option value="">All languages</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Gender</label>
+                            <select id="voice-gender-filter" onchange="filterVoices()"
+                                class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:ring-2 focus:ring-primary-500 text-sm">
+                                <option value="">All genders</option>
+                                <option value="Female">Female</option>
+                                <option value="Male">Male</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p id="voice-count" class="text-sm text-slate-500 mb-4">Loading voices...</p>
+                    <div id="predefined-voices" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-h-[600px] overflow-y-auto pr-2">
+                        <!-- Voice cards populated by loadVoices() -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Playground Section -->
+            <section id="playground-section" class="hidden slide-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Input -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Generate Speech</h3>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Text</label>
+                                <textarea id="playground-text" rows="5" placeholder="Enter text to convert to speech..." 
+                                    class="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none">Hello world! This is a test of the Edge TTS API.</textarea>
+                                <div class="flex justify-between mt-1">
+                                    <span class="text-xs text-slate-500"><span id="char-count">49</span> characters</span>
+                                    <span class="text-xs text-slate-500">Max: 50,000</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Voice</label>
+                                <select id="playground-voice" class="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                                    <option value="en-US-AriaNeural">en-US-AriaNeural (loading...)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="flex items-center gap-6">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox" id="playground-stream" class="w-4 h-4 text-primary-500 rounded">
+                                    <span class="text-sm text-slate-700 dark:text-slate-300">Stream audio (real-time)</span>
+                                </label>
+                            </div>
+                            
+                            <button onclick="generateAudio()" id="generate-btn" class="w-full px-6 py-3 bg-gradient-to-r from-primary-500 to-accent-500 text-white font-medium rounded-lg hover:from-primary-600 hover:to-accent-600 transition-all flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                Generate
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Output -->
+                    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-lg">
+                        <h3 class="text-lg font-semibold mb-4">Output</h3>
+                        
+                        <!-- Streaming Status -->
+                        <div id="streaming-status" class="hidden mb-4">
+                            <div class="flex items-center gap-3 p-4 bg-primary-50 dark:bg-primary-900/30 rounded-xl">
+                                <div class="flex items-end gap-1 h-6">
+                                    <div class="waveform-bar w-1 bg-primary-500 rounded-full" style="height: 60%; animation-delay: 0s"></div>
+                                    <div class="waveform-bar w-1 bg-primary-500 rounded-full" style="height: 100%; animation-delay: 0.1s"></div>
+                                    <div class="waveform-bar w-1 bg-primary-500 rounded-full" style="height: 40%; animation-delay: 0.2s"></div>
+                                    <div class="waveform-bar w-1 bg-primary-500 rounded-full" style="height: 80%; animation-delay: 0.3s"></div>
+                                    <div class="waveform-bar w-1 bg-primary-500 rounded-full" style="height: 50%; animation-delay: 0.4s"></div>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="font-medium text-primary-700 dark:text-primary-300">Streaming audio...</p>
+                                    <p class="text-sm text-primary-600 dark:text-primary-400" id="stream-progress">Receiving chunks...</p>
+                                </div>
+                                <button onclick="stopStreaming()" title="Stop streaming"
+                                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-medium transition-colors">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                                    Stop
+                                </button>
+                            </div>
+                            <div class="mt-2 h-1 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="stream-progress-bar" class="h-full stream-progress rounded-full" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div id="audio-output" class="space-y-4">
+                            <div class="flex items-center justify-center h-32 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl">
+                                <p class="text-slate-500 dark:text-slate-400">Generated audio will appear here</p>
+                            </div>
+                        </div>
+                        
+                        <div id="generation-stats" class="mt-4 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hidden">
+                            <h4 class="font-medium mb-2">Generation Stats</h4>
+                            <div class="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">Processing Time:</span>
+                                    <span id="stat-gen-time" class="font-medium ml-2">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">Audio Duration:</span>
+                                    <span id="stat-gen-duration" class="font-medium ml-2">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">Characters:</span>
+                                    <span id="stat-gen-chars" class="font-medium ml-2">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">Voice:</span>
+                                    <span id="stat-gen-voice" class="font-medium ml-2">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">First Chunk:</span>
+                                    <span id="stat-gen-first-chunk" class="font-medium ml-2">-</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">Mode:</span>
+                                    <span id="stat-gen-mode" class="font-medium ml-2">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Create Key Modal -->
+    <div id="create-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
+            <h3 class="text-xl font-bold mb-4">Create API Key</h3>
+            
+            <form id="create-key-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Name</label>
+                    <input type="text" id="key-name" required placeholder="e.g., Production App" 
+                        class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Description (optional)</label>
+                    <textarea id="key-description" rows="2" placeholder="What is this key for?" 
+                        class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 resize-none"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Rate Limit</label>
+                        <input type="number" id="key-rate-limit" value="100" min="1" max="10000" 
+                            class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Window (sec)</label>
+                        <input type="number" id="key-rate-window" value="60" min="1" max="3600" 
+                            class="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700">
+                    </div>
+                </div>
+                
+                <div class="flex gap-4 pt-4">
+                    <button type="button" onclick="hideCreateKeyModal()" class="flex-1 px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">
+                        Create
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- New Key Modal -->
+    <div id="new-key-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-md mx-4 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                    <svg class="w-8 h-8 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold">API Key Created!</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Copy and save this key now. It won't be shown again.</p>
+            </div>
+            
+            <div class="bg-slate-100 dark:bg-slate-700 rounded-lg p-4 mb-6">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="new-key-value" readonly class="flex-1 bg-transparent font-mono text-sm focus:outline-none">
+                    <button onclick="copyNewKey()" class="p-2 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <button onclick="hideNewKeyModal()" class="w-full px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">
+                Done
+            </button>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 hidden">
+        <div class="flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg bg-slate-800 text-white">
+            <svg id="toast-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toast-message">Success!</span>
+        </div>
+    </div>
+    
+    <script>
+        // Configuration
+        const API_BASE = '';
+        let apiKey = localStorage.getItem('edge_tts_api_key') || '';
+        let analyticsRange = 24;
+        let activeStreamPlayer = null;
+        let activeStreamReader = null;
+        
+        // Chart instances
+        let requestsChart = null;
+        let voicesChart = null;
+        let analyticsRequestsChart = null;
+        let analyticsResponseChart = null;
+        let analyticsVoicesChart = null;
+        let analyticsEndpointsChart = null;
+        let analyticsErrorsChart = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('api-key-input').value = apiKey;
+            
+            if (localStorage.getItem('theme') === 'dark' || 
+                (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+            
+            initCharts();
+            if (apiKey) refreshData();
+            setupNavigation();
+            setupForms();
+            setupPlayground();
+            loadVoices(); // Load Edge TTS voices on startup
+            setInterval(refreshData, 30000);
+        });
+        
+        document.getElementById('api-key-input').addEventListener('change', (e) => {
+            apiKey = e.target.value;
+            localStorage.setItem('edge_tts_api_key', apiKey);
+            refreshData();
+        });
+        
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('api-key-input');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+        
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        });
+        
+        function setupNavigation() {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const target = link.getAttribute('href').replace('#', '');
+                    showSection(target);
+                    document.querySelectorAll('.nav-link').forEach(l => {
+                        l.classList.remove('bg-primary-50', 'dark:bg-primary-900/30', 'text-primary-600', 'dark:text-primary-400', 'font-medium');
+                        l.classList.add('text-slate-600', 'dark:text-slate-400');
+                    });
+                    link.classList.add('bg-primary-50', 'dark:bg-primary-900/30', 'text-primary-600', 'dark:text-primary-400', 'font-medium');
+                    link.classList.remove('text-slate-600', 'dark:text-slate-400');
+                });
+            });
+        }
+        
+        function showSection(section) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            const targetSection = document.getElementById(`${section}-section`);
+            if (targetSection) targetSection.classList.remove('hidden');
+            
+            const titles = {
+                'overview': ['Overview', 'Real-time API monitoring and analytics'],
+                'analytics': ['Analytics', 'Detailed usage analytics and trends'],
+                'api-keys': ['API Keys', 'Manage your API keys'],
+                'logs': ['Request Logs', 'View recent API requests'],
+                'voices': ['Voices', 'Microsoft Edge TTS — 400+ Neural Voices'],
+                'playground': ['Playground', 'Test the TTS API']
+            };
+            
+            const [title, subtitle] = titles[section] || ['Dashboard', 'Edge TTS API'];
+            document.getElementById('page-title').textContent = title;
+            document.getElementById('page-subtitle').textContent = subtitle;
+            
+            if (section === 'api-keys') loadApiKeys();
+            if (section === 'logs') loadLogs();
+            if (section === 'voices') loadVoices();
+            if (section === 'analytics') loadAnalytics();
+        }
+        
+        function initCharts() {
+            const chartDefaults = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+            
+            const ctx1 = document.getElementById('requests-chart').getContext('2d');
+            requestsChart = new Chart(ctx1, {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Requests', data: [], borderColor: 'rgb(14, 165, 233)', backgroundColor: 'rgba(14, 165, 233, 0.1)', fill: true, tension: 0.4 }] },
+                options: { ...chartDefaults, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.1)' } }, x: { grid: { display: false } } } }
+            });
+            
+            const ctx2 = document.getElementById('voices-chart').getContext('2d');
+            voicesChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['rgb(14, 165, 233)', 'rgb(217, 70, 239)', 'rgb(34, 197, 94)', 'rgb(249, 115, 22)', 'rgb(239, 68, 68)', 'rgb(99, 102, 241)', 'rgb(236, 72, 153)', 'rgb(20, 184, 166)'] }] },
+                options: { ...chartDefaults, plugins: { legend: { display: true, position: 'right', labels: { boxWidth: 12, padding: 15, font: { size: 11 } } } } }
+            });
+            
+            const ctx3 = document.getElementById('analytics-requests-chart').getContext('2d');
+            analyticsRequestsChart = new Chart(ctx3, {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Total', data: [], borderColor: 'rgb(14, 165, 233)', backgroundColor: 'rgba(14, 165, 233, 0.1)', fill: true, tension: 0.4 }, { label: 'Errors', data: [], borderColor: 'rgb(239, 68, 68)', backgroundColor: 'rgba(239, 68, 68, 0.1)', fill: true, tension: 0.4 }] },
+                options: { ...chartDefaults, plugins: { legend: { display: true, position: 'top' } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.1)' } }, x: { grid: { display: false } } } }
+            });
+            
+            const ctx4 = document.getElementById('analytics-response-chart').getContext('2d');
+            analyticsResponseChart = new Chart(ctx4, {
+                type: 'bar',
+                data: { labels: ['0-500ms', '500-1000ms', '1-2s', '2-5s', '5s+'], datasets: [{ label: 'Requests', data: [0, 0, 0, 0, 0], backgroundColor: ['rgba(34, 197, 94, 0.8)', 'rgba(14, 165, 233, 0.8)', 'rgba(249, 115, 22, 0.8)', 'rgba(217, 70, 239, 0.8)', 'rgba(239, 68, 68, 0.8)'] }] },
+                options: { ...chartDefaults, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.1)' } }, x: { grid: { display: false } } } }
+            });
+            
+            const ctx5 = document.getElementById('analytics-voices-chart').getContext('2d');
+            analyticsVoicesChart = new Chart(ctx5, {
+                type: 'pie',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['rgb(14, 165, 233)', 'rgb(217, 70, 239)', 'rgb(34, 197, 94)', 'rgb(249, 115, 22)', 'rgb(239, 68, 68)', 'rgb(99, 102, 241)', 'rgb(236, 72, 153)', 'rgb(20, 184, 166)'] }] },
+                options: { ...chartDefaults, plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } } }
+            });
+            
+            const ctx6 = document.getElementById('analytics-endpoints-chart').getContext('2d');
+            analyticsEndpointsChart = new Chart(ctx6, {
+                type: 'pie',
+                data: { labels: ['Generate', 'Stream'], datasets: [{ data: [0, 0], backgroundColor: ['rgb(14, 165, 233)', 'rgb(217, 70, 239)'] }] },
+                options: { ...chartDefaults, plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, padding: 8, font: { size: 10 } } } } }
+            });
+            
+            const ctx7 = document.getElementById('analytics-errors-chart').getContext('2d');
+            analyticsErrorsChart = new Chart(ctx7, {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'Errors', data: [], borderColor: 'rgb(239, 68, 68)', backgroundColor: 'rgba(239, 68, 68, 0.1)', fill: true, tension: 0.4 }] },
+                options: { ...chartDefaults, scales: { y: { beginAtZero: true, grid: { color: 'rgba(148, 163, 184, 0.1)' } }, x: { grid: { display: false } } } }
+            });
+        }
+        
+        async function refreshData() {
+            if (!apiKey) { showToast('Please enter your API key', 'warning'); return; }
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/admin/stats/dashboard`, { headers: { 'X-API-Key': apiKey } });
+                if (!response.ok) { if (response.status === 403) showToast('Invalid API key', 'error'); return; }
+                const data = await response.json();
+                updateDashboard(data);
+                updateStatusBadge(data.system_healthy);
+            } catch (error) { console.error('Error fetching data:', error); showToast('Failed to fetch data', 'error'); }
+        }
+        
+        function updateDashboard(data) {
+            document.getElementById('stat-total-requests').textContent = formatNumber(data.overview.total_requests);
+            document.getElementById('stat-success-rate').textContent = (data.overview.success_rate || 0).toFixed(1) + '%';
+            document.getElementById('stat-avg-time').textContent = Math.round(data.overview.avg_processing_time_ms || 0) + 'ms';
+            document.getElementById('stat-active-sessions').textContent = data.active_sessions;
+            document.getElementById('stat-total-chars').textContent = formatNumber(data.overview.total_characters);
+            document.getElementById('stat-audio-duration').textContent = formatDuration(data.overview.total_audio_duration_ms || 0);
+            document.getElementById('stat-first-chunk').textContent = Math.round(data.overview.avg_first_chunk_time_ms || 0) + 'ms';
+            
+            if (data.hourly_stats && data.hourly_stats.length > 0) {
+                requestsChart.data.labels = data.hourly_stats.map(s => new Date(s.hour).getHours() + ':00');
+                requestsChart.data.datasets[0].data = data.hourly_stats.map(s => s.requests);
+                requestsChart.update('none');
+            }
+            
+            if (data.popular_voices && data.popular_voices.length > 0) {
+                voicesChart.data.labels = data.popular_voices.map(v => v.voice_name);
+                voicesChart.data.datasets[0].data = data.popular_voices.map(v => v.total_usage);
+                voicesChart.update('none');
+            }
+        }
+        
+        function updateStatusBadge(healthy) {
+            const badge = document.getElementById('status-badge');
+            badge.className = healthy ? 'flex items-center gap-2 px-3 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 'flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400';
+            badge.innerHTML = healthy ? '<span class="w-2 h-2 rounded-full bg-green-500 pulse-dot"></span><span class="text-sm font-medium">Healthy</span>' : '<span class="w-2 h-2 rounded-full bg-yellow-500 pulse-dot"></span><span class="text-sm font-medium">Degraded</span>';
+        }
+        
+        function setAnalyticsRange(hours) {
+            analyticsRange = hours;
+            document.querySelectorAll('.analytics-range-btn').forEach(btn => {
+                if (parseInt(btn.dataset.hours) === hours) { btn.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300'); btn.classList.add('bg-primary-500', 'text-white'); }
+                else { btn.classList.add('bg-slate-100', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300'); btn.classList.remove('bg-primary-500', 'text-white'); }
+            });
+            loadAnalytics();
+        }
+        
+        async function loadAnalytics() {
+            if (!apiKey) return;
+            try {
+                const [statsRes, hourlyRes, voicesRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/v1/admin/stats?hours=${analyticsRange}`, { headers: { 'X-API-Key': apiKey } }),
+                    fetch(`${API_BASE}/api/v1/admin/stats/hourly?hours=${Math.min(analyticsRange, 168)}`, { headers: { 'X-API-Key': apiKey } }),
+                    fetch(`${API_BASE}/api/v1/admin/stats/voices?days=${Math.ceil(analyticsRange / 24)}`, { headers: { 'X-API-Key': apiKey } })
+                ]);
+                
+                const stats = statsRes.ok ? await statsRes.json() : {};
+                const hourly = hourlyRes.ok ? await hourlyRes.json() : [];
+                const voices = voicesRes.ok ? await voicesRes.json() : [];
+                
+                document.getElementById('analytics-total-requests').textContent = formatNumber(stats.total_requests || 0);
+                document.getElementById('analytics-errors').textContent = formatNumber(stats.error_count || 0);
+                document.getElementById('analytics-error-rate').textContent = ((stats.error_count || 0) / Math.max(stats.total_requests || 1, 1) * 100).toFixed(1) + '% error rate';
+                document.getElementById('analytics-avg-processing').textContent = Math.round(stats.avg_processing_time_ms || 0) + 'ms';
+                document.getElementById('analytics-total-audio').textContent = formatDuration(stats.total_audio_duration_ms || 0);
+                document.getElementById('analytics-chars').textContent = formatNumber(stats.total_characters || 0) + ' characters';
+                
+                if (hourly.length > 0) {
+                    const labels = hourly.map(s => analyticsRange <= 24 ? new Date(s.hour).getHours() + ':00' : new Date(s.hour).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                    analyticsRequestsChart.data.labels = labels;
+                    analyticsRequestsChart.data.datasets[0].data = hourly.map(s => s.requests);
+                    analyticsRequestsChart.data.datasets[1].data = hourly.map(s => s.errors || 0);
+                    analyticsRequestsChart.update('none');
+                    analyticsErrorsChart.data.labels = labels;
+                    analyticsErrorsChart.data.datasets[0].data = hourly.map(s => s.errors || 0);
+                    analyticsErrorsChart.update('none');
+                }
+                
+                if (voices.length > 0) {
+                    analyticsVoicesChart.data.labels = voices.slice(0, 8).map(v => v.voice_name);
+                    analyticsVoicesChart.data.datasets[0].data = voices.slice(0, 8).map(v => v.total_usage);
+                    analyticsVoicesChart.update('none');
+                }
+                
+                const responseBuckets = [0, 0, 0, 0, 0];
+                hourly.forEach(h => { const avgTime = h.avg_time || 0; if (avgTime < 500) responseBuckets[0] += h.requests; else if (avgTime < 1000) responseBuckets[1] += h.requests; else if (avgTime < 2000) responseBuckets[2] += h.requests; else if (avgTime < 5000) responseBuckets[3] += h.requests; else responseBuckets[4] += h.requests; });
+                analyticsResponseChart.data.datasets[0].data = responseBuckets;
+                analyticsResponseChart.update('none');
+                
+                const streamingRatio = stats.streaming_count ? stats.streaming_count / Math.max(stats.total_requests, 1) : 0.3;
+                analyticsEndpointsChart.data.datasets[0].data = [Math.round((1 - streamingRatio) * (stats.total_requests || 0)), Math.round(streamingRatio * (stats.total_requests || 0))];
+                analyticsEndpointsChart.update('none');
+            } catch (error) { console.error('Error loading analytics:', error); }
+        }
+        
+        function exportAnalytics() {
+            const data = { range: analyticsRange + ' hours', exported_at: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `analytics_${new Date().toISOString().split('T')[0]}.json`; a.click();
+            URL.revokeObjectURL(url); showToast('Analytics exported');
+        }
+        
+        async function loadApiKeys() {
+            if (!apiKey) return;
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/admin/keys`, { headers: { 'X-API-Key': apiKey } });
+                if (!response.ok) return;
+                const data = await response.json();
+                renderApiKeys(data.keys);
+            } catch (error) { console.error('Error loading API keys:', error); }
+        }
+        
+        function renderApiKeys(keys) {
+            document.getElementById('api-keys-table').innerHTML = keys.map(key => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                    <td class="px-6 py-4"><div class="font-medium">${escapeHtml(key.name)}</div>${key.description ? `<div class="text-sm text-slate-500">${escapeHtml(key.description)}</div>` : ''}</td>
+                    <td class="px-6 py-4 text-sm text-slate-500">${formatDate(key.created_at)}</td>
+                    <td class="px-6 py-4 text-sm text-slate-500">${key.expires_at ? formatDate(key.expires_at) : 'Never'}</td>
+                    <td class="px-6 py-4 text-sm">${key.rate_limit}/${key.rate_window}s</td>
+                    <td class="px-6 py-4">${key.is_active ? '<span class="px-2 py-1 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Active</span>' : '<span class="px-2 py-1 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Inactive</span>'}</td>
+                    <td class="px-6 py-4"><button onclick="deactivateKey(${key.id})" class="text-red-500 hover:text-red-700 text-sm">Deactivate</button></td>
+                </tr>
+            `).join('');
+        }
+        
+        async function loadLogs() {
+            if (!apiKey) return;
+            try {
+                const filter = document.getElementById('log-filter').value;
+                const response = await fetch(`${API_BASE}/api/v1/admin/logs?limit=100`, { headers: { 'X-API-Key': apiKey } });
+                if (!response.ok) return;
+                const data = await response.json();
+                let logs = data.logs;
+                if (filter === 'success') logs = logs.filter(l => !l.is_error);
+                else if (filter === 'error') logs = logs.filter(l => l.is_error);
+                else if (filter === 'streaming') logs = logs.filter(l => l.is_streaming);
+                renderLogs(logs);
+            } catch (error) { console.error('Error loading logs:', error); }
+        }
+        
+        function renderLogs(logs) {
+            document.getElementById('logs-table').innerHTML = logs.map(log => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
+                    <td class="px-6 py-4 text-sm text-slate-500">${formatTime(log.created_at)}</td>
+                    <td class="px-6 py-4"><span class="text-sm font-mono">${escapeHtml(log.endpoint)}</span>${log.is_streaming ? '<span class="ml-2 px-1.5 py-0.5 text-xs rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">stream</span>' : ''}</td>
+                    <td class="px-6 py-4 text-sm">${escapeHtml(log.voice_used || '-')}</td>
+                    <td class="px-6 py-4 text-sm">${log.text_length || '-'}</td>
+                    <td class="px-6 py-4 text-sm">${log.processing_time_ms ? Math.round(log.processing_time_ms) + 'ms' : '-'}</td>
+                    <td class="px-6 py-4">${log.is_error ? '<span class="px-2 py-1 text-xs rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">Error</span>' : '<span class="px-2 py-1 text-xs rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">Success</span>'}</td>
+                </tr>
+            `).join('');
+        }
+        
+        let allVoices = [];
+
+        async function loadVoices() {
+            try {
+                const res = await fetch(`${API_BASE}/api/v1/tts/voices`, { headers: apiKey ? { 'X-API-Key': apiKey } : {} });
+                if (!res.ok) throw new Error(res.status);
+                const data = await res.json();
+                allVoices = data.voices || [];
+
+                // Populate locale filter
+                const localeFilter = document.getElementById('voice-locale-filter');
+                const locales = [...new Set(allVoices.map(v => v.locale))].sort();
+                localeFilter.innerHTML = '<option value="">All languages</option>' +
+                    locales.map(l => `<option value="${l}">${l}</option>`).join('');
+
+                // Populate playground voice selector grouped by locale
+                const select = document.getElementById('playground-voice');
+                const byLocale = {};
+                allVoices.forEach(v => { (byLocale[v.locale] = byLocale[v.locale] || []).push(v); });
+                select.innerHTML = Object.keys(byLocale).sort().map(locale =>
+                    `<optgroup label="${locale}">${byLocale[locale].map(v => `<option value="${v.id}">${v.id}${v.gender ? ' (' + v.gender + ')' : ''}</option>`).join('')}</optgroup>`
+                ).join('');
+                const aria = allVoices.find(v => v.id === 'en-US-AriaNeural');
+                if (aria) select.value = 'en-US-AriaNeural';
+
+                filterVoices();
+            } catch(e) {
+                console.error('Failed to load voices:', e);
+                document.getElementById('voice-count').textContent = 'Failed to load voices.';
+            }
+        }
+
+        function filterVoices() {
+            const search = (document.getElementById('voice-search')?.value || '').toLowerCase();
+            const locale = document.getElementById('voice-locale-filter')?.value || '';
+            const gender = document.getElementById('voice-gender-filter')?.value || '';
+
+            const filtered = allVoices.filter(v =>
+                (!search || v.id.toLowerCase().includes(search) || (v.locale || '').toLowerCase().includes(search)) &&
+                (!locale || v.locale === locale) &&
+                (!gender || v.gender === gender)
+            );
+
+            document.getElementById('voice-count').textContent = `${filtered.length} voices found (${allVoices.length} total)`;
+
+            const colors = [
+                'from-blue-500 to-cyan-500', 'from-purple-500 to-pink-500', 'from-green-500 to-emerald-500',
+                'from-yellow-500 to-amber-500', 'from-red-500 to-orange-500', 'from-indigo-500 to-purple-500',
+                'from-teal-500 to-cyan-500', 'from-pink-500 to-rose-500'
+            ];
+
+            document.getElementById('predefined-voices').innerHTML = filtered.slice(0, 200).map((v, i) => {
+                const icon = v.gender === 'Female' ? '👩' : '👨';
+                const color = colors[i % colors.length];
+                return `<div class="bg-white dark:bg-slate-800 rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-all">
+                    <div class="h-16 bg-gradient-to-r ${color} flex items-center justify-center"><span class="text-3xl">${icon}</span></div>
+                    <div class="p-4">
+                        <p class="font-medium text-sm truncate" title="${v.id}">${v.id}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${v.locale || ''} · ${v.gender || ''}</p>
+                        <div class="flex gap-2 mt-3">
+                            <button onclick="playVoicePreview('${v.id}')" class="flex-1 px-2 py-1.5 text-xs bg-slate-100 dark:bg-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">Preview</button>
+                            <button onclick="selectVoice('${v.id}')" class="flex-1 px-2 py-1.5 text-xs bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors">Use</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') + (filtered.length > 200 ? `<div class="col-span-full text-center py-4 text-sm text-slate-500">Showing 200 of ${filtered.length}. Narrow results with filters.</div>` : '');
+        }
+
+        async function playVoicePreview(voice) {
+            try {
+                const formData = new FormData();
+                formData.append('text', 'Hello! This is a preview of my voice.');
+                formData.append('voice', voice);
+                showToast('Generating preview...');
+                const response = await fetch(`${API_BASE}/api/v1/tts/generate`, { method: 'POST', body: formData, headers: apiKey ? { 'X-API-Key': apiKey } : {} });
+                if (!response.ok) throw new Error('Failed to generate');
+                const audioBlob = await response.blob();
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const audio = new Audio(audioUrl); audio.play();
+            } catch (error) { showToast('Failed to generate preview', 'error'); }
+        }
+
+        function selectVoice(voice) {
+            document.getElementById('playground-voice').value = voice;
+            showSection('playground');
+            document.querySelectorAll('.nav-link').forEach(l => { l.classList.remove('bg-primary-50', 'dark:bg-primary-900/30', 'text-primary-600', 'dark:text-primary-400', 'font-medium'); l.classList.add('text-slate-600', 'dark:text-slate-400'); });
+            document.querySelector('a[href="#playground"]').classList.add('bg-primary-50', 'dark:bg-primary-900/30', 'text-primary-600', 'dark:text-primary-400', 'font-medium');
+            document.querySelector('a[href="#playground"]').classList.remove('text-slate-600', 'dark:text-slate-400');
+        }
+        
+        function setupPlayground() {
+            const textArea = document.getElementById('playground-text');
+            const charCount = document.getElementById('char-count');
+            textArea.addEventListener('input', () => charCount.textContent = textArea.value.length);
+        }
+
+        function setupVoiceUpload() { /* not used in Edge TTS */ }
+        function clearVoiceFile() { /* not used in Edge TTS */ }
+        
+        async function generateAudio() {
+            const text = document.getElementById('playground-text').value;
+            const voice = document.getElementById('playground-voice').value;
+            const stream = document.getElementById('playground-stream').checked;
+            if (!text.trim()) { showToast('Please enter some text', 'warning'); return; }
+            const btn = document.getElementById('generate-btn');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Generating...';
+            btn.disabled = true;
+            const startTime = performance.now();
+            try {
+                const formData = new FormData();
+                formData.append('text', text);
+                formData.append('voice', voice);
+                if (stream) await generateStreamingAudio(formData, text, voice, startTime);
+                else {
+                    const response = await fetch(`${API_BASE}/api/v1/tts/generate`, { method: 'POST', body: formData, headers: apiKey ? { 'X-API-Key': apiKey } : {} });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const processingTime = performance.now() - startTime;
+                    const audioBlob = await response.blob();
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    displayAudioOutput(audioUrl, processingTime, text, voice, false);
+                }
+            } catch (error) { console.error('Error generating audio:', error); showToast('Failed to generate audio: ' + error.message, 'error'); }
+            finally { btn.innerHTML = originalContent; btn.disabled = false; }
+        }
+        
+        // --- Streaming MP3 player (MediaSource Extensions API) ---
+        // Feeds MP3 chunks into an MSE SourceBuffer for real-time playback.
+        // Falls back to blob playback on browsers without audio/mpeg MSE support.
+        class MP3StreamPlayer {
+            constructor() {
+                this._audio = document.createElement('audio');
+                this._audio.autoplay = true;
+                this._audio.style.display = 'none';
+                document.body.appendChild(this._audio);
+                this._chunks = [];
+                this.isPlaying = false;
+                this.firstChunkPlayed = false;
+                this._onFirstAudio = null;
+                this._pending = [];
+                this._ended = false;
+
+                const mseOk = window.MediaSource && MediaSource.isTypeSupported && MediaSource.isTypeSupported('audio/mpeg');
+                if (mseOk) {
+                    this._ms = new MediaSource();
+                    this._audio.src = URL.createObjectURL(this._ms);
+                    this._sb = null;
+                    this._ms.addEventListener('sourceopen', () => {
+                        try {
+                            this._sb = this._ms.addSourceBuffer('audio/mpeg');
+                            this._sb.addEventListener('updateend', () => this._drain());
+                            this._drain();
+                        } catch(e) { console.warn('MSE sourceopen error:', e); this._ms = null; }
+                    });
+                } else {
+                    this._ms = null;
+                    this._sb = null;
+                    console.warn('MSE audio/mpeg not supported — blob playback after stream ends');
+                }
+            }
+
+            _drain() {
+                if (!this._sb || this._sb.updating || this._pending.length === 0) return;
+                const buf = this._pending.shift();
+                try {
+                    this._sb.appendBuffer(buf);
+                    if (!this.firstChunkPlayed) {
+                        this.firstChunkPlayed = true;
+                        this.isPlaying = true;
+                        if (this._onFirstAudio) this._onFirstAudio();
+                    }
+                } catch(e) { console.warn('appendBuffer:', e); }
+            }
+
+            addChunk(uint8Array) {
+                this._chunks.push(uint8Array);
+                const buf = uint8Array.buffer.slice(uint8Array.byteOffset, uint8Array.byteOffset + uint8Array.byteLength);
+                if (this._ms) { this._pending.push(buf); this._drain(); }
+            }
+
+            flush() {
+                this._ended = true;
+                if (this._ms && this._ms.readyState === 'open') {
+                    const tryEnd = () => {
+                        if (this._sb && this._sb.updating) { setTimeout(tryEnd, 50); return; }
+                        try { this._ms.endOfStream(); } catch(e) {}
+                    };
+                    tryEnd();
+                } else if (!this._ms && this._chunks.length > 0) {
+                    const blob = new Blob(this._chunks, { type: 'audio/mpeg' });
+                    this._audio.src = URL.createObjectURL(blob);
+                    this._audio.play().catch(e => console.warn('audio play:', e));
+                    if (this._onFirstAudio && !this.firstChunkPlayed) { this.firstChunkPlayed = true; this._onFirstAudio(); }
+                }
+            }
+
+            stop() {
+                try { this._audio.pause(); } catch(e) {}
+                try { if (this._ms && this._ms.readyState === 'open') this._ms.endOfStream(); } catch(e) {}
+                try { this._audio.src = ''; } catch(e) {}
+                try { document.body.removeChild(this._audio); } catch(e) {}
+                this.isPlaying = false;
+            }
+        }
+
+        async function generateStreamingAudio(formData, text, voice, startTime) {
+            const streamingStatus = document.getElementById('streaming-status');
+            const streamProgress = document.getElementById('stream-progress');
+            const progressBar = document.getElementById('stream-progress-bar');
+            const audioOutput = document.getElementById('audio-output');
+            streamingStatus.classList.remove('hidden');
+            audioOutput.innerHTML = '';
+
+            let firstChunkTime = null;
+            let firstAudioTime = null;
+            const chunks = [];
+            let receivedBytes = 0;
+
+            const player = new MP3StreamPlayer();
+            activeStreamPlayer = player;
+            player._onFirstAudio = () => {
+                firstAudioTime = performance.now() - startTime;
+                streamProgress.textContent = `▶ Playing — first audio in ${Math.round(firstAudioTime)}ms`;
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/tts/stream`, {
+                    method: 'POST', body: formData,
+                    headers: apiKey ? { 'X-API-Key': apiKey } : {}
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const reader = response.body.getReader();
+                activeStreamReader = reader;
+                const contentLength = parseInt(response.headers.get('Content-Length') || '0');
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    if (!firstChunkTime) {
+                        firstChunkTime = performance.now() - startTime;
+                        streamProgress.textContent = `First chunk in ${Math.round(firstChunkTime)}ms`;
+                    }
+
+                    chunks.push(value);
+                    receivedBytes += value.length;
+                    if (contentLength > 0) progressBar.style.width = (receivedBytes / contentLength) * 100 + '%';
+                    else streamProgress.textContent = `Received ${formatFileSize(receivedBytes)}`;
+
+                    // Feed chunk to real-time player
+                    player.addChunk(value);
+                }
+
+                // Signal end of stream to MSE
+                player.flush();
+
+                // Build full blob for playback controls + download
+                const audioBlob = new Blob(chunks, { type: 'audio/mpeg' });
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const processingTime = performance.now() - startTime;
+
+                streamingStatus.classList.add('hidden');
+                progressBar.style.width = '0%';
+                activeStreamPlayer = null;
+                activeStreamReader = null;
+                displayAudioOutput(audioUrl, processingTime, text, voice, true, firstChunkTime ?? firstAudioTime);
+            } catch (error) {
+                player.stop();
+                activeStreamPlayer = null;
+                activeStreamReader = null;
+                streamingStatus.classList.add('hidden');
+                if (error.name !== 'AbortError' && error.message !== 'Stopped') throw error;
+            }
+        }
+
+        function stopStreaming() {
+            if (activeStreamReader) { try { activeStreamReader.cancel('Stopped'); } catch(e) {} activeStreamReader = null; }
+            if (activeStreamPlayer) { activeStreamPlayer.stop(); activeStreamPlayer = null; }
+            document.getElementById('streaming-status').classList.add('hidden');
+            document.getElementById('stream-progress-bar').style.width = '0%';
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = false;
+            btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Generate';
+            showToast('Streaming stopped');
+        }
+        
+        function displayAudioOutput(audioUrl, processingTime, text, voice, isStream, firstChunkTime = null) {
+            document.getElementById('audio-output').innerHTML = `
+                <div class="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4"><audio controls class="w-full" src="${audioUrl}"></audio></div>
+                <div class="flex gap-2">
+                    <a href="${audioUrl}" download="tts_output.mp3" class="flex-1 text-center py-2 px-4 bg-slate-100 dark:bg-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors text-sm font-medium">Download MP3</a>
+                    <button onclick="navigator.clipboard.writeText('${audioUrl}'); showToast('URL copied')" class="py-2 px-4 bg-slate-100 dark:bg-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors text-sm font-medium">Copy URL</button>
+                </div>
+            `;
+            const stats = document.getElementById('generation-stats');
+            stats.classList.remove('hidden');
+            document.getElementById('stat-gen-time').textContent = Math.round(processingTime) + 'ms';
+            document.getElementById('stat-gen-chars').textContent = text.length;
+            document.getElementById('stat-gen-voice').textContent = voice;
+            document.getElementById('stat-gen-mode').textContent = isStream ? 'Streaming' : 'Full';
+            document.getElementById('stat-gen-first-chunk').textContent = firstChunkTime ? Math.round(firstChunkTime) + 'ms' : '-';
+            const audio = document.querySelector('#audio-output audio');
+            audio.addEventListener('loadedmetadata', () => document.getElementById('stat-gen-duration').textContent = audio.duration.toFixed(2) + 's');
+            showToast('Audio generated successfully!');
+        }
+        
+        function setupForms() {
+            document.getElementById('create-key-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const body = { name: document.getElementById('key-name').value, description: document.getElementById('key-description').value || null, rate_limit: parseInt(document.getElementById('key-rate-limit').value), rate_window: parseInt(document.getElementById('key-rate-window').value) };
+                try {
+                    const response = await fetch(`${API_BASE}/api/v1/admin/keys`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey }, body: JSON.stringify(body) });
+                    if (!response.ok) throw new Error('Failed to create key');
+                    const data = await response.json();
+                    hideCreateKeyModal();
+                    document.getElementById('new-key-value').value = data.api_key;
+                    showNewKeyModal();
+                    loadApiKeys();
+                } catch (error) { showToast('Failed to create API key', 'error'); }
+            });
+        }
+        
+        async function deactivateKey(keyId) {
+            if (!confirm('Are you sure you want to deactivate this API key?')) return;
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/admin/keys/${keyId}`, { method: 'DELETE', headers: { 'X-API-Key': apiKey } });
+                if (!response.ok) throw new Error('Failed to deactivate');
+                showToast('API key deactivated');
+                loadApiKeys();
+            } catch (error) { showToast('Failed to deactivate key', 'error'); }
+        }
+        
+        function showCreateKeyModal() { document.getElementById('create-key-modal').classList.remove('hidden'); document.getElementById('create-key-modal').classList.add('flex'); }
+        function hideCreateKeyModal() { document.getElementById('create-key-modal').classList.add('hidden'); document.getElementById('create-key-modal').classList.remove('flex'); document.getElementById('create-key-form').reset(); }
+        function showNewKeyModal() { document.getElementById('new-key-modal').classList.remove('hidden'); document.getElementById('new-key-modal').classList.add('flex'); }
+        function hideNewKeyModal() { document.getElementById('new-key-modal').classList.add('hidden'); document.getElementById('new-key-modal').classList.remove('flex'); }
+        function copyNewKey() { navigator.clipboard.writeText(document.getElementById('new-key-value').value); showToast('API key copied to clipboard'); }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            msg.textContent = message;
+            if (type === 'error') { toast.firstElementChild.className = 'flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg bg-red-500 text-white'; icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>'; }
+            else if (type === 'warning') { toast.firstElementChild.className = 'flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg bg-yellow-500 text-white'; icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>'; }
+            else { toast.firstElementChild.className = 'flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg bg-slate-800 text-white'; icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>'; }
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+        
+        function formatNumber(num) { if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M'; if (num >= 1000) return (num / 1000).toFixed(1) + 'K'; return num.toString(); }
+        function formatDuration(ms) { if (!ms || ms === 0) return '0s'; if (ms >= 3600000) return (ms / 3600000).toFixed(1) + 'h'; if (ms >= 60000) return (ms / 60000).toFixed(1) + 'm'; if (ms >= 1000) return (ms / 1000).toFixed(1) + 's'; return ms + 'ms'; }
+        function formatFileSize(bytes) { if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB'; if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB'; return bytes + ' B'; }
+        function formatDate(dateStr) { return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+        function formatTime(dateStr) { return new Date(dateStr).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+    </script>
+</body>
+</html>
