@@ -36,7 +36,6 @@ async def root():
     return {
         "service": "Edge TTS API",
         "provider": "Microsoft Edge TTS",
-        "docs": "/docs",
         "dashboard": "/dashboard",
         "health": "/health",
     }

@@ -6,7 +6,7 @@ import time
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Form, Header, Depends, HTTPException, Request
+from fastapi import APIRouter, Form, Depends, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -16,8 +16,9 @@ from api.database.repositories import (
     VoiceUsageRepository,
     SessionRepository,
 )
+from api.database.models import APIKey
 from api.services.tts_service import get_tts_service
-from api.services.auth_service import get_optional_api_key
+from api.services.auth_service import require_master_key, log_api_key_id
 from api.middleware.rate_limiter import check_rate_limit
 from api.schemas import VoiceInfo, VoiceListResponse
 
@@ -47,8 +48,11 @@ def _parse_pitch(value: str) -> str:
 # ---------------------------------------------------------------------------
 
 @router.get("/voices", response_model=VoiceListResponse)
-async def list_voices(db: Session = Depends(get_db)):
-    """List all available Microsoft Edge TTS voices."""
+async def list_voices(
+    db: Session = Depends(get_db),
+    api_key_obj: APIKey = Depends(require_master_key),
+):
+    """List all available Microsoft Edge TTS voices. **Requires a valid API key.**"""
     service = get_tts_service()
     raw_voices = await service.list_voices()
 
@@ -79,21 +83,15 @@ async def generate_audio(
     rate: str = Form("+0%", description="Speech rate, e.g. +10% or -5%"),
     volume: str = Form("+0%", description="Volume adjustment, e.g. +10%"),
     pitch: str = Form("+0Hz", description="Pitch adjustment, e.g. +5Hz"),
-    x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
     db: Session = Depends(get_db),
+    api_key_obj: APIKey = Depends(require_master_key),
 ):
     """
     Generate complete MP3 audio from text using Microsoft Edge TTS.
 
-    Returns a downloadable MP3 file.
+    Returns a downloadable MP3 file. **Requires a valid API key.**
     """
-    api_key_obj = None
-    if x_api_key:
-        api_key_obj = get_optional_api_key.__wrapped__(x_api_key, db) if hasattr(get_optional_api_key, "__wrapped__") else None
-        from api.database.repositories import APIKeyRepository
-        api_key_obj = APIKeyRepository.validate_key(db, x_api_key)
-        if api_key_obj:
-            check_rate_limit(db, api_key_obj)
+    check_rate_limit(db, api_key_obj)
 
     client_ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
@@ -102,7 +100,7 @@ async def generate_audio(
         db=db,
         endpoint="/api/v1/tts/generate",
         method="POST",
-        api_key_id=api_key_obj.id if api_key_obj else None,
+        api_key_id=log_api_key_id(api_key_obj),
         client_ip=client_ip,
         user_agent=user_agent,
         text_input=text,
@@ -132,7 +130,7 @@ async def generate_audio(
             db=db,
             voice_name=voice,
             characters=len(text),
-            api_key_id=api_key_obj.id if api_key_obj else None,
+            api_key_id=log_api_key_id(api_key_obj),
         )
 
         return Response(
@@ -171,20 +169,15 @@ async def stream_audio(
     rate: str = Form("+0%", description="Speech rate"),
     volume: str = Form("+0%", description="Volume adjustment"),
     pitch: str = Form("+0Hz", description="Pitch adjustment"),
-    x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
     db: Session = Depends(get_db),
+    api_key_obj: APIKey = Depends(require_master_key),
 ):
     """
     Stream MP3 audio chunks in real-time using Microsoft Edge TTS.
 
-    Returns a streaming MP3 response — playback can start before full synthesis.
+    Returns a streaming MP3 response. **Requires a valid API key.**
     """
-    api_key_obj = None
-    if x_api_key:
-        from api.database.repositories import APIKeyRepository
-        api_key_obj = APIKeyRepository.validate_key(db, x_api_key)
-        if api_key_obj:
-            check_rate_limit(db, api_key_obj)
+    check_rate_limit(db, api_key_obj)
 
     client_ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
@@ -193,7 +186,7 @@ async def stream_audio(
         db=db,
         endpoint="/api/v1/tts/stream",
         method="POST",
-        api_key_id=api_key_obj.id if api_key_obj else None,
+        api_key_id=log_api_key_id(api_key_obj),
         client_ip=client_ip,
         user_agent=user_agent,
         text_input=text,
@@ -230,7 +223,7 @@ async def stream_audio(
                 db=db,
                 voice_name=voice,
                 characters=len(text),
-                api_key_id=api_key_obj.id if api_key_obj else None,
+                api_key_id=log_api_key_id(api_key_obj),
             )
         except Exception as e:
             processing_ms = (time.time() - start) * 1000

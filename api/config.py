@@ -44,6 +44,23 @@ class Settings(BaseSettings):
     # Storage
     audio_cache_dir: str = Field(default="./data/cache", alias="AUDIO_CACHE_DIR")
 
+    # ── Admin credentials (dashboard login) ──────────────────────────────────
+    admin_username: str = Field(default="admin", alias="ADMIN_USERNAME")
+    admin_password: str = Field(default="changeme", alias="ADMIN_PASSWORD")
+
+    # ── JWT session ───────────────────────────────────────────────────────────
+    jwt_secret: str = Field(
+        default="CHANGE-THIS-SUPER-SECRET-JWT-KEY-IN-PRODUCTION",
+        alias="JWT_SECRET",
+    )
+    jwt_expire_minutes: int = Field(default=1440, alias="JWT_EXPIRE_MINUTES")  # 24h
+
+    # ── Security ──────────────────────────────────────────────────────────────
+    # Set to true to expose /docs, /redoc, /openapi.json (protected by auth)
+    docs_enabled: bool = Field(default=False, alias="DOCS_ENABLED")
+    # Comma-separated list of allowed CORS origins, or '*' for all
+    cors_origins: str = Field(default="*", alias="CORS_ORIGINS")
+
     class Config:
         env_file = ".env"
         extra = "ignore"
